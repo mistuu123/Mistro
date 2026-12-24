@@ -1,296 +1,741 @@
-const axios = require('axios');
 
-const APIS = "https://raw.githubusercontent.com/aryannix/stuffs/master/raw/apis.json";
-const SECONDARY_API = "https://noobs-api.top/dipto";
-let PRIMARY_API = null;
+const axios = require("axios");
 
-async function baseApiUrl() {
-    if (PRIMARY_API) return PRIMARY_API;
-    const { data } = await axios.get(APIS, { timeout: 15000 });
-    if (!data || typeof data.api !== "string" || !data.api.trim()) {
-        throw new Error("Invalid JSON format or missing 'api' field in GitHub.");
-    }
-    PRIMARY_API = data.api.trim().replace(/\/+$/, "");
-    return PRIMARY_API;
+const BASE_API = "https://baby-chat-api-hog5.onrender.com";
+
+const TRIGGERS = [
+  "bbz", "bby", "mikasa", "hinata", "xadika", "alya", "kakino", "botli", "বেবি", "mu", "বাবু", "জান"
+];
+
+const LAST = new Map();
+const handledEvents = new Map();
+const RESPONSE_DELAY = 4000;
+
+// DUPLICATE PROTECTION
+function claimEvent(event) {
+  const id = event.messageID
+    ? String(event.messageID)
+    : `${event.threadID}:${event.senderID}:${event.body || ""}`;
+
+  if (handledEvents.has(id)) return false;
+
+  handledEvents.set(id, Date.now());
+
+  if (handledEvents.size > 500) {
+    handledEvents.delete(handledEvents.keys().next().value);
+  }
+
+  return true;
 }
 
-function looksLikeErrorPayload(raw) {
-    if (!raw || typeof raw !== "object") return true;
-    if (raw.error) return true;
-    const text = `${raw.reply ?? ""} ${raw.message ?? ""}`;
-    return /cannot read propert|undefined|is not a function|internal server error|^error:/i.test(text);
+function waitForBaby() {
+  return new Promise(resolve => setTimeout(resolve, RESPONSE_DELAY));
 }
 
-function normalize(raw, source) {
-    return {
-        ...raw,
-        reply: raw.reply ?? "🤔 I couldn't come up with a reply.",
-        message: raw.message ?? "✅ Done (the API didn't send a confirmation message).",
-        _source: source
-    };
+function randomItem(array, key) {
+  let index = Math.floor(Math.random() * array.length);
+
+  if (array.length > 1 && LAST.get(key) === index) {
+    index = (index + 1) % array.length;
+  }
+
+  LAST.set(key, index);
+  return array[index];
 }
 
-async function callApi(endpoint, params = {}, useFallback = true, trustPrimary = false) {
-    let firstError;
+// BOLD FONT
+function bold(text) {
+  return String(text).replace(/[A-Za-z0-9]/g, char => {
+    const code = char.charCodeAt(0);
+
+    if (code >= 65 && code <= 90)
+      return String.fromCodePoint(0x1D5D4 + code - 65);
+
+    if (code >= 97 && code <= 122)
+      return String.fromCodePoint(0x1D5EE + code - 97);
+
+    if (code >= 48 && code <= 57)
+      return String.fromCodePoint(0x1D7EC + code - 48);
+
+    return char;
+  });
+}
+
+// PRESENCE REPLIES
+const PRESENCE = [
+  "Yess Baby! Ami ekhanei achi!",
+  "Oiiii! Ke amake daklo?",
+  "Hajir! Bolun!",
+  "Abar amake dakcho?",
+  "Dak shunei chole elam!",
+  "Baby hajir! Bolo ki dorkar?",
+  "Ami ashchi! Bolo ki hoyeche?",
+  "Ki holo? Amake dakcho keno?",
+  "Ohh! Ami shunchi!",
+  "Bolo bolo!",
+  "Amar hajiri dite deri holo naki?",
+  "Yes! Ki dorkar?",
+  "Ke daklo amake?",
+  "Ekdom ready! Bolo!",
+  "Oi je! Ami achi!",
+  "Amake khujchile?",
+  "Dak shune chole elam!",
+  "Baby online! Bolo!",
+  "Ami gayeb hoini!",
+  "Hmm! Kichu bolbe?",
+  "Ami achi!",
+  "Bolo, shunchi!",
+  "Ki byapar?",
+  "Dak dilei chole asi!",
+  "Amake mone poreche?",
+  "Bolo ki chao!",
+  "Ei je ami!",
+  "Amar naam niye dakcho?",
+  "Chole elam!",
+  "Baby present!"
+];
+
+// GENERAL REPLIES
+const GENERAL = [
+  "Acha, bolo shunchi.",
+  "Hmm, bujhlam.",
+  "Tai naki? Ektu details bolo.",
+  "Besh, tarpor?",
+  "Tomar kotha bujhte parchi.",
+  "Acha, eta niye ki bhabcho?",
+  "Hahaha, bhaloi toh!",
+  "Ektu shanto hoye bolo.",
+  "Bujhlam, chinta koro na.",
+  "Interesting! Tarpor ki holo?",
+  "Eita kintu bhalo idea.",
+  "Ami shunchi, bolo.",
+  "Oho, notun kichu naki?",
+  "Thik ache, dekhi ki kora jay.",
+  "Besh moja toh!",
+  "Ektu explain korle bujhte subidha hobe.",
+  "Acha, tomar kotha thik.",
+  "Hmm, eta bhabar moto bishoy.",
+  "Bolo, ami achi.",
+  "Eto serious hoyo na!",
+  "Hahaha, tumi o paro!",
+  "Acha, bujhechi.",
+  "Ki obostha tomar?",
+  "Bhalo laglo shune.",
+  "Ektu time dao, bhabi.",
+  "Oho, besh!",
+  "Ami tomar kotha follow korchi.",
+  "Tarpor ki korle?",
+  "Thik ache, chaliye jao.",
+  "Acha, ekhon bujhlam.",
+  "Eita abar ki kandho!",
+  "Hahaha, moja pailam.",
+  "Besh, shundor bolecho.",
+  "Ami ekhanei achi.",
+  "Bolo, ki help lagbe?",
+  "Ektu bhebe dekho.",
+  "Kotha ta kharap bolo ni.",
+  "Acha, tomar point bujhlam.",
+  "Hmm, interesting.",
+  "Thik ache, bolo."
+];
+
+// OWNER REPLIES
+const OWNER_REPLIES = [
+  "Oii NirZon! Ki obostha?",
+  "Boss esheche! Bolo, ki khobor?",
+  "NirZon, ami shunchi.",
+  "Bolo Boss, ki korte hobe?",
+  "Abar amake check korte ele naki?",
+  "Ki obostha tomar?",
+  "Boss, ajke ki notun plan?",
+  "Onekdin por dekha!",
+  "Bolo, tomar kotha shunchi.",
+  "NirZon, sob thik ache toh?",
+  "Ki khobor Boss?",
+  "Tomar kono help lagbe?",
+  "Acha Boss, bolo.",
+  "NirZon, ajke kemon acho?",
+  "Bolo, ami achi."
+];
+
+// RIYA QUEEN REPLIES
+const WIFE_REPLIES = [
+  "Ohh! Amar NirZon-er Queen RiyA bhabi esheche!",
+  "Bhabi! Apnar jonno amar dorja sobsomoy khola.",
+  "NirZon er cheyeo bhabir adesh beshi guruttopurno!",
+  "Queen aschen, sobai ektu side hon!",
+  "Bhabi, apni daklei Baby shunte chole ashe.",
+  "RiyA Queen! Bolo bhabi, ami ekhanei achi!",
+  "Queen! Tomake dekhe bhalo laglo.",
+  "Ki hoyeche bhabi? Amake bolo.",
+  "Queen, tomar jonno special attention ache.",
+  "Oii bhabi! Amake miss korchhile naki?",
+  "Bolo bhabi, ki hukum ache?",
+  "Queen-er sathe kotha bolar chance miss kori naki!",
+  "RiyA, ajke kemon acho?",
+  "Tomar Baby ekhanei ache, bhabi.",
+  "Bhabi, apnar kotha shunchi.",
+
+  // NIRZON-RELATED REPLIES
+  "ভাবি, NirZon ভাই আজকাল কেমন আছেন?",
+  "ভাবি, ভাই কি আপনাকে ঠিকমতো সময় দিচ্ছে?",
+  "NirZon ভাইয়ের খাওয়া-দাওয়ার খোঁজ রাখছেন তো?",
+  "ভাবি, ভাই আবার কাজে ডুবে গিয়ে আপনাকে ভুলে যায়নি তো?",
+  "আপনাদের দুজনের ঝগড়া হয়েছে নাকি ভাবি? 🌚",
+  "ভাবি, NirZon ভাই আজ আপনাকে হাসিয়েছে তো?",
+  "ভাইয়ের মন খারাপ থাকলে একটু সময় দেবেন, ভাবি।",
+  "ভাবি, ভাইকে নিজের যত্ন নিতেও বলবেন।",
+  "NirZon ভাইয়ের দুষ্টুমি কি এখনো কমেনি?",
+  "ভাবি, ভাই কি আজ আপনার কথা শুনেছে?",
+  "আপনাদের দুজনের জন্য অনেক শুভকামনা। ❤️",
+  "ভাবি, ভাইয়ের কোনো অভিযোগ থাকলে Baby-কে জানাবেন!",
+  "NirZon ভাই আপনাকে বিরক্ত করছে, নাকি শান্তিতে আছেন?",
+  "ভাবি, ভাইকে আমার পক্ষ থেকে একটু বকা দিয়ে দেবেন!",
+  "Queen, King-এর খোঁজখবর ঠিকঠাক রাখছেন তো?"
+];
+
+// API REQUEST
+async function apiGet(params) {
+  const result = await axios.get(`${BASE_API}/baby`, {
+    params,
+    timeout: 30000
+  });
+
+  return result.data;
+}
+
+// OWNER / WIFE IDENTITY
+async function getIdentity(senderID) {
+  try {
+    const result = await axios.get(`${BASE_API}/api/identity`, {
+      params: { userId: String(senderID) },
+      timeout: 10000
+    });
+
+    return result.data?.role || "member";
+  } catch (error) {
+    console.error("Baby identity:", error.message);
+    return "member";
+  }
+}
+
+async function getSpecialReply(senderID) {
+  const role = await getIdentity(senderID);
+
+  if (role === "owner")
+    return randomItem(OWNER_REPLIES, "owner");
+
+  if (role === "wife")
+    return randomItem(WIFE_REPLIES, "wife");
+
+  return randomItem(GENERAL, "general");
+}
+
+// GET SENDER NAME
+async function getName(api, event) {
+  if (event.senderName) return event.senderName;
+
+  return new Promise(resolve => {
     try {
-        const base = await baseApiUrl();
-        const { data } = await axios.get(`${base}${endpoint}`, { params, timeout: 20000 });
-        if (trustPrimary && data && typeof data === "object") return normalize(data, "apisx");
-        if (!looksLikeErrorPayload(data)) return normalize(data, "apisx");
-        firstError = new Error(`baby-apisx returned a bad payload: ${JSON.stringify(data)}`);
-    } catch (e) {
-        firstError = e;
-        PRIMARY_API = null;
+      api.getUserInfo(event.senderID, (err, info) => {
+        resolve(
+          !err && info?.[event.senderID]?.name
+            ? info[event.senderID].name
+            : "Member"
+        );
+      });
+    } catch (error) {
+      resolve("Member");
     }
-
-    if (!useFallback) throw firstError;
-
-    try {
-        const { data } = await axios.get(`${SECONDARY_API}${endpoint}`, { params, timeout: 20000 });
-        if (!looksLikeErrorPayload(data)) return normalize(data, "dipto");
-        throw new Error(`Dipto API returned a bad payload: ${JSON.stringify(data)}`);
-    } catch (e) {
-        console.log("baby: baby-apisx failed ->", firstError?.message);
-        console.log("baby: dipto failed ->", e.message);
-        throw new Error("Both baby APIs are currently unavailable. Please try again later.");
-    }
+  });
 }
 
-const utils = {
-    realMention: (name, uid, message) => {
-        const finalMessage = `『 ${name} 』\n\n${message}`;
-        return { body: finalMessage, mentions: [{ tag: name, id: uid }] };
-    }
-};
-
-const triggers = ["baby", "pakhi", "nubri", "jan", "babu", "janu", "bot", "sabu", "sraboni", "hinata", "kotti", "alya"];
-
-const ATTACHMENT_ENDPOINTS = {
-    sticker: "sticker",
-    photo: "picture",
-    animated_image: "picture",
-    video: "video",
-    audio: "voice"
-};
-
-const TEACH_TYPES = ["sticker", "picture", "video", "voice"];
-
-function withNotice(data, text) {
-    if (data && data.updateMsg) return `${text}\n\n${data.updateMsg}`;
-    return text;
+// COMMON CHAT PARAMETERS
+async function getChatParams(api, event, text) {
+  return {
+    text: String(text),
+    senderID: String(event.senderID),
+    threadID: String(event.threadID),
+    senderName: await getName(api, event)
+  };
 }
 
-function sendReplyable(api, event, message) {
-    return api.sendMessage(message, event.threadID, (error, info) => {
-        if (info) {
-            global.GoatBot.onReply.set(info.messageID, {
-                commandName: module.exports.config.name,
-                type: "reply",
-                messageID: info.messageID,
-                author: event.senderID
-            });
-        }
-    }, event.messageID);
+// THREE LINE MESSAGE + MENTION + REPLY REGISTRATION
+async function sendThreeLines(api, event, reply, showPresence = true) {
+  const name = await getName(api, event);
+  const tag = `@${name}`;
+
+  const body = showPresence
+    ? `${tag}\n\n${bold(randomItem(PRESENCE, "presence"))}\n${bold(reply)}`
+    : `${tag}\n\n${bold(reply)}`;
+
+  return api.sendMessage(
+    {
+      body,
+      mentions: [{
+        tag,
+        id: String(event.senderID)
+      }]
+    },
+    event.threadID,
+    (err, info) => {
+      if (err) {
+        console.error("Baby send:", err);
+        return;
+      }
+
+      if (info?.messageID && global.GoatBot?.onReply) {
+        global.GoatBot.onReply.set(info.messageID, {
+          commandName: "baby",
+          messageID: info.messageID
+        });
+      }
+    },
+    event.messageID
+  );
 }
 
-function getAttachmentEndpoint(attachments) {
-    if (!attachments || attachments.length === 0) return null;
-    return ATTACHMENT_ENDPOINTS[attachments[0]?.type] || null;
+// PARSE QUESTION | ANSWER
+function parsePair(value) {
+  const index = value.indexOf("|");
+  if (index === -1) return null;
+
+  const question = value.slice(0, index).trim();
+  const answer = value.slice(index + 1).trim();
+
+  if (!question || !answer) return null;
+  return { question, answer };
 }
 
-async function sendAttachmentReply(api, event, attachments) {
-    const endpoint = getAttachmentEndpoint(attachments);
-    if (!endpoint) return false;
-    try {
-        const data = await callApi(`/baby/${endpoint}`, { senderID: event.senderID, font: 1 }, false);
-        await sendReplyable(api, event, withNotice(data, data.reply || "No response."));
-        return true;
-    } catch (e) {
-        console.log("baby: attachment reply failed ->", e.message);
-        return false;
-    }
+// HELP GUIDE
+function helpText() {
+  return `
+🍼 BABY COMMAND GUIDE
+
+baby hello
+AI Chat
+
+baby teach question | answer
+Personal Teach
+
+baby teach global question | answer
+Global Teach
+
+baby teach amar | introduction
+Introduction Teach
+
+baby teach react question | reaction
+Reaction data save
+
+baby edit question | new answer
+Edit Teach
+
+baby remove question
+Remove Teach
+
+baby rm question | index
+Remove Specific Reply
+
+baby list question
+Show Replies
+
+baby list all
+Show Statistics
+
+baby msg
+API Status
+
+baby help
+Help Guide
+
+NirZon = Owner Special
+RiyA = Queen Special
+
+Baby is ready! 🍼
+`;
 }
 
-function splitFirstDash(str) {
-    const idx = str.indexOf("-");
-    if (idx === -1) return [str.trim(), ""];
-    return [str.slice(0, idx).trim(), str.slice(idx + 1).trim()];
+async function autoReplyFallback({ api, event, text }) {
+  try {
+    const input = String(text || event.body || "").trim();
+    if (!input) return;
+    const params = await getChatParams(api, event, input);
+    const data = await apiGet(params);
+    const reply = data.reply || "Ektu somossa hocche, abar bolo!";
+    await waitForBaby();
+    return sendThreeLines(api, event, reply);
+  } catch (error) {
+    console.error("Baby AutoReply fallback:", error.message);
+    return;
+  }
 }
 
-async function getTeacherName(usersData, uid) {
-    try {
-        return (await usersData.getName(uid)) || "Unknown";
-    } catch (_) {
-        return "Unknown";
-    }
-}
-
-module.exports.config = {
+module.exports = {
+  autoReplyFallback,
+  config: {
     name: "baby",
-    aliases: ["bby"],
-    version: "13.1",
-    author: "xalman",
-    countDown: 0,
+    aliases: ["bby", "bbz"],
+    version: "5.3.5",
+    author: "NirZon",
+    countDown: 2,
     role: 0,
-    description: "api by Aryan Mugdho || dipto",
-    category: "BOX CHAT",
-    guide: {
-        en: "{pn} [anyMessage] OR\nteach [YourMessage] - [Reply1], [Reply2], [Reply3]... OR\nteach react [YourMessage] - [react1], [react2]... OR\nteach amar [YourMessage] - [reply] OR\nteach sticker - [Reply1], [Reply2]... OR\nteach picture - [Reply1], [Reply2]... OR\nteach video - [Reply1], [Reply2]... OR\nteach voice - [Reply1], [Reply2]... OR\nedit [YourMessage] - [OldReply] - [NewReply] OR\nmsg [YourMessage] OR\nlist OR\nlist all"
-    }
-};
+    shortDescription: "Baby AI Chat",
+    longDescription: "AI Chat, Shared Memory, Teach and Random Auto Reply",
+    category: "ai",
+    guide: "{pn} help"
+  },
 
-module.exports.onStart = async ({ api, event, args, usersData }) => {
+  onStart: async function ({ api, event, args }) {
+    if (!claimEvent(event)) return;
+
+    const input = args.join(" ").trim();
+    const lower = input.toLowerCase();
+
     try {
-        const input = args.join(" ").toLowerCase();
-        const uid = event.senderID;
+      // HELP
+      if (lower === "help") {
+        return api.sendMessage(helpText(), event.threadID);
+      }
 
-        if (!args[0]) {
-            if (event.attachments && event.attachments.length > 0) {
-                const handled = await sendAttachmentReply(api, event, event.attachments);
-                if (handled) return;
-            }
-            const ran = ["Bolo baby", "hum", "type help baby", "type !baby hi"];
-            return sendReplyable(api, event, ran[Math.floor(Math.random() * ran.length)]);
+      // BABY ALONE
+      if (!input) {
+        const reply = await getSpecialReply(event.senderID);
+        await waitForBaby();
+        return sendThreeLines(api, event, reply);
+      }
+
+      // API STATUS
+      if (lower === "msg") {
+        const result = await axios.get(`${BASE_API}/health`, {
+          timeout: 10000
+        });
+
+        return api.sendMessage(
+          result.data.status === "online"
+            ? "𝗕𝗮𝗯𝘆 𝗔𝗣𝗜 𝗶𝘀 𝗢𝗡𝗟𝗜𝗡𝗘! 🟢"
+            : "𝗕𝗮𝗯𝘆 𝗔𝗣𝗜 𝗢𝗙𝗙𝗟𝗜𝗡𝗘! 🔴",
+          event.threadID
+        );
+      }
+
+      // LIST ALL
+      if (lower === "list all") {
+        const data = await apiGet({
+          list: "all",
+          senderID: event.senderID
+        });
+
+        return api.sendMessage(
+          JSON.stringify(data, null, 2),
+          event.threadID
+        );
+      }
+
+      // LIST QUESTION
+      if (lower.startsWith("list ")) {
+        const question = input.slice(5).trim();
+
+        const data = await apiGet({
+          list: question,
+          senderID: event.senderID
+        });
+
+        return api.sendMessage(
+          `𝗤𝘂𝗲𝘀𝘁𝗶𝗼𝗻: ${bold(question)}\n𝗔𝗻𝘀𝘄𝗲𝗿: ${bold(data.data || "Not found")}`,
+          event.threadID
+        );
+      }
+
+      // TEACH COMMANDS
+      if (lower.startsWith("teach ")) {
+        let value = input.slice(6).trim();
+        let scope = "personal";
+        let kind = "normal";
+        let parsed;
+
+        if (/^global\s+/i.test(value)) {
+          scope = "global";
+          value = value.replace(/^global\s+/i, "");
         }
 
-        if (args[0] === 'list') {
-            const data = await callApi('/baby', { list: 'all' }, true, true);
-            if (args[1] === 'all') {
-                const limit = parseInt(args[2]) || 100;
-                const limited = data?.teacher?.teacherList?.slice(0, limit) || [];
-                const teachers = await Promise.all(limited.map(async (item) => {
-                    const number = Object.keys(item)[0];
-                    const value = item[number];
-                    const name = await usersData.getName(number).catch(() => number) || number;
-                    return { name, value };
-                }));
-                teachers.sort((a, b) => b.value - a.value);
-                const output = teachers.map((t, i) => `${i + 1}/ ${t.name}: ${t.value}`).join('\n');
-                return sendReplyable(api, event, withNotice(data, `Total Teach = ${data.length}\n👑 | List of Teachers of baby\n${output}`));
-            }
-            return sendReplyable(api, event, withNotice(data, `❇️ | Total Teach = ${data.length || "api off"}\n♻️ | Total Response = ${data.responseLength || "api off"}`));
+        if (/^amar\s*\|/i.test(value)) {
+          kind = "intro";
+          const index = value.indexOf("|");
+          const answer = value.slice(index + 1).trim();
+
+          if (!answer) {
+            return api.sendMessage(
+              bold("Usage: baby teach amar | introduction"),
+              event.threadID
+            );
+          }
+
+          parsed = {
+            question: "Amar porichoy",
+            answer
+          };
+        } else if (/^react\s+/i.test(value)) {
+          kind = "react";
+          value = value.replace(/^react\s+/i, "");
+          parsed = parsePair(value);
+        } else {
+          parsed = parsePair(value);
         }
 
-        if (args[0] === 'msg') {
-            const key = input.replace(/^msg\s*/, "").trim();
-            if (!key) return sendReplyable(api, event, '❌ | Invalid format! Use: msg [YourMessage]');
-            const data = await callApi('/baby', { list: key });
-            return sendReplyable(api, event, withNotice(data, `Message ${key} = ${data.data}`));
+        if (!parsed) {
+          return api.sendMessage(
+            bold("Usage: baby teach question | answer"),
+            event.threadID
+          );
         }
 
-        if (args[0] === 'edit') {
-            const parts = input.replace(/^edit\s*/, "").split(/\s*-\s*/);
-            const editKey = parts[0]?.trim();
-            const oldReply = parts[1]?.trim();
-            const newReply = parts[2]?.trim();
-            if (!editKey || !oldReply || !newReply) {
-                return sendReplyable(api, event, '❌ | Invalid format! Use: edit [YourMessage] - [OldReply] - [NewReply]');
-            }
-            const data = await callApi('/baby', { edit: editKey, oldReply, replace: newReply, senderID: uid });
-            return sendReplyable(api, event, withNotice(data, `${data.message}`));
+        const params = {
+          teach: kind === "intro" ? "Amar porichoy" : parsed.question,
+          senderID: event.senderID,
+          threadID: event.threadID
+        };
+
+        if (kind === "react") params.react = parsed.answer;
+        else params.reply = parsed.answer;
+
+        if (kind === "intro") params.key = "intro";
+        if (scope === "global") params.scope = "global";
+
+        const data = await apiGet(params);
+
+        return api.sendMessage(
+          bold(data.message || "Teach Saved!"),
+          event.threadID
+        );
+      }
+
+      // EDIT
+      if (lower.startsWith("edit ")) {
+        const parsed = parsePair(input.slice(5).trim());
+
+        if (!parsed) {
+          return api.sendMessage(
+            bold("Usage: baby edit question | new answer"),
+            event.threadID
+          );
         }
 
-        if (args[0] === 'teach' && TEACH_TYPES.includes(args[1])) {
-            const type = args[1];
-            const rest = input.replace(new RegExp(`^teach\\s+${type}\\s*`), "").replace(/^-\s*/, "").trim();
-            if (!rest) return sendReplyable(api, event, `❌ | Invalid format! Use: teach ${type} - [Reply1], [Reply2]...`);
-            const data = await callApi(`/baby/${type}`, { teach: 1, reply: rest, senderID: uid }, false);
-            return sendReplyable(api, event, withNotice(data, `✅ ${data.message}`));
+        const data = await apiGet({
+          edit: parsed.question,
+          replace: parsed.answer,
+          senderID: event.senderID
+        });
+
+        return api.sendMessage(
+          bold(data.message || "Edit complete!"),
+          event.threadID
+        );
+      }
+
+      // REMOVE
+      if (lower.startsWith("remove ")) {
+        const data = await apiGet({
+          remove: input.slice(7).trim(),
+          senderID: event.senderID
+        });
+
+        return api.sendMessage(
+          bold(data.message || "Teach removed!"),
+          event.threadID
+        );
+      }
+
+      // REMOVE SPECIFIC REPLY
+      if (lower.startsWith("rm ")) {
+        const parsed = parsePair(input.slice(3).trim());
+
+        if (!parsed || !/^\d+$/.test(parsed.answer)) {
+          return api.sendMessage(
+            bold("Usage: baby rm question | index"),
+            event.threadID
+          );
         }
 
-        if (args[0] === 'teach' && args[1] === 'amar') {
-            const [left, reply] = splitFirstDash(input.replace(/^teach\s+amar\s*/, ""));
-            if (!left || !reply || reply.length < 2) return sendReplyable(api, event, '❌ | Invalid format! Use: teach amar [YourMessage] - [reply]');
-            const data = await callApi('/baby', { teach: left, senderID: uid, reply, key: 'intro' });
-            return sendReplyable(api, event, withNotice(data, `✅ Intro reply added: ${data.message}`));
-        }
+        const data = await apiGet({
+          remove: parsed.question,
+          index: parsed.answer,
+          senderID: event.senderID
+        });
 
-        if (args[0] === 'teach' && args[1] === 'react') {
-            const [left, react] = splitFirstDash(input.replace(/^teach\s+react\s*/, ""));
-            if (!left || !react || react.length < 2) return sendReplyable(api, event, '❌ | Invalid format! Use: teach react [YourMessage] - ❤️, 😀');
-            const data = await callApi('/baby', { teach: left, react });
-            return sendReplyable(api, event, withNotice(data, `✅ Reacts added: ${data.message}`));
-        }
+        return api.sendMessage(
+          bold(data.message || "Reply removed!"),
+          event.threadID
+        );
+      }
 
-        if (args[0] === 'teach') {
-            const [left, reply] = splitFirstDash(input.replace(/^teach\s*/, ""));
-            if (!left || !reply || reply.length < 2) return sendReplyable(api, event, '❌ | Invalid format! Use: teach [YourMessage] - [Reply1], [Reply2]');
-            const data = await callApi('/baby', { teach: left, reply, senderID: uid, threadID: event.threadID });
-            const teacherName = await getTeacherName(usersData, uid);
-            return sendReplyable(api, event, withNotice(data, `✅ Replies added: ${data.message}\n👤 Teacher: ${teacherName}\n📚 Total Teachs: ${data.teachs || 0}`));
-        }
+      // AI CHAT
+      const params = await getChatParams(api, event, input);
+      const data = await apiGet(params);
+      const reply = data.reply || "Ektu somossa hocche, abar bolo!";
 
-        if (/amar name ki|amr nam ki|amar nam ki|amr name ki|whats my name/.test(input)) {
-            const data = await callApi('/baby', { text: 'amar name ki', senderID: uid, key: 'intro' });
-            return sendReplyable(api, event, withNotice(data, data.reply || "No response."));
-        }
+      await waitForBaby();
+      return sendThreeLines(api, event, reply);
 
-        const data = await callApi('/baby', { text: input, senderID: uid, threadID: event.threadID, font: 1 });
-        return sendReplyable(api, event, withNotice(data, data.reply || "No response."));
-    } catch (e) {
-        console.log(e);
-        return sendReplyable(api, event, `Error: ${e.message}`);
+    } catch (error) {
+      console.error("Baby command:", error.message);
+
+      return api.sendMessage(
+        "𝗕𝗮𝗯𝘆 𝗔𝗣𝗜 𝗲𝗸𝘁𝘂 𝘀𝗹𝗼𝘄! 𝗔𝗯𝗮𝗿 𝗰𝗵𝗲𝘀𝘁𝗮 𝗸𝗼𝗿𝗼.",
+        event.threadID
+      );
     }
-};
+  },
 
-module.exports.onReply = async ({ api, event }) => {
-    try { if (global.botLock === true) 
-        if (event.type !== "message_reply") return;
+  // REPLY TO BABY'S MESSAGE
+  onReply: async function ({ api, event, Reply }) {
+    try {
+      const text = String(event.body || "").trim();
+      if (!text) return;
 
-        if (event.attachments && event.attachments.length > 0) {
-            const handled = await sendAttachmentReply(api, event, event.attachments);
-            if (handled) return;
-        }
+      const params = await getChatParams(api, event, text);
+      const data = await apiGet(params);
+      const reply = data.reply || "Ektu somossa hocche, abar bolo!";
 
-        const body = event.body?.toLowerCase() || "";
-        if (!body.trim()) return;
+      await waitForBaby();
 
-        const data = await callApi('/baby', { text: body, senderID: event.senderID, threadID: event.threadID, font: 1 });
-        await sendReplyable(api, event, withNotice(data, data.reply || "No response."));
-    } catch (err) {
-        return sendReplyable(api, event, `Error: ${err.message}`);
+      return sendThreeLines(api, event, reply, false);
+
+    } catch (error) {
+      console.error("Baby reply:", error.message);
+
+      return api.sendMessage(
+        "𝗕𝗮𝗯𝘆 𝗔𝗣𝗜 𝗲𝗸𝘁𝘂 𝘀𝗹𝗼𝘄!",
+        event.threadID
+      );
     }
-};
+  },
 
-module.exports.onChat = async ({ api, event, usersData }) => {
-   try { if (global.botLock === true) return;
-    
-    
-    
-        const body = event.body ? event.body.toLowerCase().trim() : "";
-        const trigger = triggers.find(t => body === t || body.startsWith(`${t} `));
-        if (!trigger) return;
+  // AUTOMATIC TRIGGER CHAT
+  onChat: async function ({ api, event }) {
+    try {
+      const body = String(event.body || "").trim();
+      if (!body) return;
 
-        if (event.attachments && event.attachments.length > 0) {
-            const handled = await sendAttachmentReply(api, event, event.attachments);
-            if (handled) return;
+      const lower = body.toLowerCase();
+      const aliases = ["bby", "bbz", "omi"];
+
+      // RESPOND WHEN THE BOT IS MENTIONED BY FACEBOOK USER ID
+      const botID = String(
+        typeof api.getCurrentUserID === "function"
+          ? api.getCurrentUserID()
+          : global.GoatBot?.config?.BOT_ID ||
+            global.GoatBot?.config?.botID ||
+            ""
+      );
+      const mentions = event.mentions || {};
+      const mentionedBot = botID && Object.prototype.hasOwnProperty.call(mentions, botID);
+
+      const prefix = String(
+        global.GoatBot?.config?.Prefix ||
+        global.GoatBot?.config?.prefix ||
+        ""
+      );
+
+      // IGNORE PREFIXED COMMANDS
+      if (
+        prefix &&
+        aliases.some(alias =>
+          lower.startsWith(`${prefix}${alias} `) ||
+          lower === `${prefix}${alias}`
+        )
+      ) return;
+
+      // FIND TRIGGER AT START OR END
+      let trigger = null;
+      let triggerPosition = null;
+
+      for (const word of TRIGGERS) {
+        const escaped = word.replace(
+          /[.*+?^${}()|[\]\\]/g,
+          "\\$&"
+        );
+
+        const startRegex = new RegExp(
+          `^${escaped}(?=$|[\\s.,!?;:])`,
+          "i"
+        );
+
+        const endRegex = new RegExp(
+          `(?:^|[\\s.,!?;:])${escaped}[\\s.,!?;:]*$`,
+          "i"
+        );
+
+        if (startRegex.test(body)) {
+          trigger = word;
+          triggerPosition = "start";
+          break;
         }
 
-        const arr = body.slice(trigger.length).trim();
-        const uid = event.senderID;
+        if (endRegex.test(body)) {
+          trigger = word;
+          triggerPosition = "end";
+          break;
+        }
+      }
 
-        if (!arr) {
-            const senderName = (await usersData.getName(uid).catch(() => null)) || "User";
-            const baseReplies = [
-                "༺ আমারে ডাক দিলা কেন? আমি এখন , hentai খুঁজি ডিস্টার্ব করো না। ༻ 👀😒", "𝐚𝐦𝐫 𝐧𝐚𝐦 𝐛𝐨𝐭 𝐧𝐚 𝐚𝐦𝐫 𝐚𝐤𝐭𝐚 𝐜𝐮𝐭𝐞 𝐧𝐚𝐦𝐞 𝐚𝐬𝐞 𝐬𝐚𝐛𝐮 𝐨𝐢𝐭𝐡𝐚 𝐝𝐡𝐨𝐫𝐞 𝐝𝐚𝐤𝐨 😒", "𝐓𝐨𝐦𝐫 𝐟𝐚𝐯𝐨𝐮𝐫𝐢𝐭𝐞 𝐰𝐚𝐢𝐟𝐮 𝐤𝐞 𝐚𝐧𝐢𝐦𝐞 𝐠𝐢𝐫𝐥𝐬? ", "𝐇𝐮𝐦 𝐁𝐨𝐥𝐨 ",
-                "𝐁𝐞𝐛𝐲 𝐭𝐨𝐦𝐢 𝐤𝐨𝐢 𝐭𝐨𝐦𝐫𝐞 ビスサム 𝐨𝐧𝐤 𝐦𝐢𝐬𝐬 🥺 𝐤𝐨𝐫𝐭𝐚𝐬𝐢, 𝐭𝐨𝐦𝐫𝐚 𝐤𝐢 𝐣𝐚𝐧𝐨 𝐚𝐦𝐫 𝐁𝐚𝐛𝐲 𝐤𝐨𝐢 𝐚𝐬𝐞 ?", "𝐇𝐚 𝐁𝐨𝐥𝐨 𝐒𝐡𝐮𝐧𝐭𝐚𝐬𝐢", "(⁠｡⁠♡⁠‿⁠♡⁠｡⁠)💗🌸 𝐊𝐨𝐭𝐭𝐚 𝐀𝐢𝐬𝐨𝐬 𝐓𝐮𝐢 𝐀𝐭𝐨𝐤𝐡𝐧 𝐏𝐨𝐫𝐞 𝐌𝐨𝐧𝐞 𝐏𝐨𝐫𝐥𝐨 𝐀𝐦𝐫 𝐊𝐨𝐭𝐡𝐚 🌸💗(⁠｡⁠♡⁠‿⁠♡⁠｡⁠)", "ha bolo  amr pise na lagre ki toder hoina bolto 😒 ", 
-                " 𝐤𝐢 𝐡𝐨𝐢𝐬𝐞 𝐦𝐞𝐭𝐚𝐥 𝐚𝐭𝐨 𝐝𝐚𝐤𝐨𝐬 𝐤𝐧 🙄",  "✦ Hmm? Bσlσ Kí Hσísє? ✦", "𝐃𝐚𝐫𝐥𝐢𝐧𝐠... 𝐊𝐢 𝐡𝐨𝐢𝐬𝐞? ╰⁠(⁠⸝⁠⸝⁠⸝⁠´⁠꒳⁠`⁠⸝⁠⸝⁠⸝⁠)⁠╯", "(⁠≧⁠▽⁠≦⁠) 𝐀𝐦𝐢 𝐀𝐧𝐢𝐦𝐞 𝐃𝐞𝐤𝐡𝐭𝐚𝐬𝐢 𝐃𝐢𝐬𝐭𝐮𝐫𝐛 𝐊𝐨𝐫𝐢𝐬 𝐍𝐚 𝐓𝐨 (⁠≧⁠▽⁠≦⁠)🍿📺",
-                "বেবি না ডাইকা আমার বস ★༒︎𝚂𝙰𝙼𝚄༒︎★ একটা গার্লফ্রেন্ড খুঁজে দেও, আর মেয়ে হইলে তুমিই হইয়া যাও-🥺", "𝐇𝐮𝐦", "𝐚𝐦𝐫 𝐧𝐚𝐦 𝐛𝐨𝐭 𝐧𝐚,  💕𝐚𝐤𝐭𝐚 𝐜𝐮𝐭𝐞 𝐧𝐚𝐦𝐞 𝐚𝐬𝐞 𝐬𝐚𝐛𝐮, 𝐨𝐢𝐫𝐚 𝐝𝐡𝐨𝐫𝐞 𝐝𝐚𝐤𝐨💫 🌸", "(⁠≧⁠▽⁠≦⁠) 𝐎𝐧𝐢𝐢-𝐜𝐡𝐚𝐧! 𝐄𝐤𝐭𝐮 𝐏𝐨𝐫𝐞 𝐀𝐬𝐨, 𝐀𝐦𝐢 𝐀𝐧𝐢𝐦𝐞 𝐃𝐞𝐤𝐡𝐭𝐚𝐬𝐢! 🍿",
-                "ঘুমাইতেছিলাম রে ভাই, ডাক দিয়া শান্তি নষ্ট করলি-🥱😡", "𝐇𝐚 𝐁𝐨𝐥𝐨 ", "(⁠｡⁠•̀⁠ᴗ⁠-⁠)⁠✧ ビスサム-𝐤𝐮𝐧, 𝐀𝐦𝐢 𝐒𝐨𝐛𝐬𝐨𝐦𝐨𝐲 𝐓𝐨𝐦𝐚𝐤𝐞 𝐃𝐞𝐤𝐡𝐭𝐚𝐬𝐢! ✧",
-                "𝐛𝐞𝐛𝐲 𝐭𝐨𝐦𝐢 ビスサム 𝐤𝐢 𝐚𝐬𝐨 𝐚𝐢 𝐠𝐫𝐨𝐮𝐩 𝐞 𝐧𝐚 𝐭𝐡𝐚𝐤𝐥𝐞 𝐫𝐞𝐩𝐥𝐲 𝐝𝐢𝐛𝐨 𝐧𝐚", "𝐊𝐲𝐚𝐚! 𝐊𝐢 𝐡𝐨𝐢𝐬𝐞? 𝐓𝐮𝐦𝐢 𝐞𝐭𝐨 𝐜𝐮𝐭𝐞 𝐤𝐧!😫 ", " 𝐓𝐨𝐦𝐢 𝐀𝐦𝐫 𝐓𝐲𝐩𝐞 𝐃𝐞𝐤𝐡𝐞 𝐏𝐫𝐞𝐦𝐞 𝐏𝐨𝐫𝐨 𝐍𝐚, 𝐓𝐨𝐦𝐢 𝐀𝐤𝐡𝐧 𝐆𝐞𝐧𝐣𝐮𝐭𝐬𝐮 𝐓𝐞 𝐀𝐬𝐨 🤧", "𝐇𝐮𝐦 𝐊𝐢 𝐇𝐨𝐢𝐬𝐞 ",
-                "তোমর ডাক শুনে আমার ভিজে গেছে টা-🥵 মানে চোখ তুমি কি ভাবতেছ যা দুষ্টু", "💗 𝐤𝐨𝐢 𝐭𝐨𝐦𝐢 ビスサム 𝐬𝐨𝐧𝐚 🥺", "🎀 𝐌𝐦𝐦𝐦... 𝐓𝐮𝐦𝐢 𝐀𝐦𝐚𝐫 𝐎𝐧𝐢𝐢-𝐂𝐡𝐚𝐧 ビスサム 𝐄𝐫 𝐌𝐨𝐭𝐨 𝐕𝐚𝐥𝐨! 🎀", "💀📓 𝐈 𝐀𝐦 𝐊𝐢𝐫𝐚! 𝐓𝐨𝐦𝐚𝐫 𝐍𝐚𝐦 𝐁𝐨𝐥𝐨, 𝐃𝐞𝐚𝐭𝐡 𝐍𝐨𝐭𝐞 𝐀 𝐍𝐚𝐦 𝐋𝐢𝐤𝐡𝐛𝐨! 📓💀",
-                "Ha Bolo, Shuntasi To!", " 𝐤𝐢𝐭𝐚 𝐡𝐨𝐢𝐬𝐞 🙄", "(⁠｡⁠♡⁠‿⁠♡⁠｡⁠) 𝐓𝐨𝐦𝐢 ビスサム 𝐀𝐦𝐫 𝐋𝐢𝐟𝐞 𝐀 𝐌𝐚𝐢𝐧 𝐂𝐡𝐚𝐩𝐭𝐞𝐫, 🤗𝐁𝐚𝐤𝐢 𝐒𝐨𝐛 𝐒𝐢𝐝𝐞 𝐂𝐡𝐚𝐫𝐚𝐜𝐭𝐞𝐫! 🤧", "💗 𝐌𝐨𝐦𝐨 𝐈 𝐀𝐦 𝐍𝐨𝐭 𝐒𝐚𝐤𝐮𝐫𝐚 🗑️ 𝐎𝐧𝐥𝐲 𝐇𝐢𝐧𝐚𝐭𝐚 💗",
-                " 𝐦𝐚𝐧𝐮𝐬 𝐚𝐭𝐨 𝐬𝐨𝐡𝐨𝐣𝐞 𝐤𝐞𝐦𝐧𝐞 𝐜𝐡𝐞𝐣 𝐡𝐨𝐢𝐲𝐚 𝐣𝐚𝐢 🫠🥀", "𝐚𝐦𝐨𝐧 𝐯𝐚𝐛𝐞 𝐝𝐚𝐤 𝐝𝐢𝐨 𝐧𝐚 𝐤𝐮𝐬 𝐤𝐮𝐬 𝐡𝐨𝐢 🤭", "🇯🇵 𝐀𝐢𝐬𝐡𝐢𝐭𝐞𝐫𝐮 - 𝐀𝐦𝐢 𝐓𝐨𝐦𝐚𝐤𝐞 ビスサム 𝐕𝐚𝐥𝐨𝐛𝐚𝐬𝐢 💗", "𝐀𝐦𝐚𝐤𝐞 𝐃𝐮𝐫𝐛𝐨𝐥 𝐕𝐞𝐛𝐨 𝐍𝐚, 𝐀𝐦𝐢 𝐒𝐚𝐤𝐮𝐫𝐚 🗑️ 𝐍𝐚 🤧🌸",
-                " 𝐦𝐚𝐧𝐮𝐬 𝐜𝐡𝐨𝐥𝐞 𝐣𝐚𝐲, 𝐤𝐢𝐧𝐭𝐮 𝐬𝐢𝐫𝐢𝐭𝐢 𝐠𝐮𝐥𝐚 𝐭𝐡𝐞𝐤𝐞 𝐣𝐚𝐲🫠 ", "𝐕𝐚𝐥𝐨 𝐡𝐞𝐧𝐭𝐚𝐢 𝐓𝐚𝐢 𝐃𝐞𝐤𝐡𝐢 𝐍𝐚𝐢 𝐌𝐞𝐫𝐚 𝐃𝐢𝐧 𝐀𝐤𝐭𝐚 𝐍𝐚𝐦 𝐒𝐮𝐠𝐠𝐞𝐬𝐭𝐢𝐨𝐧 𝐊𝐨𝐫𝐨 𝐓𝐨 🤧 ", "(⁠≧⁠▽⁠≦⁠) 𝐁𝐚𝐤𝐚! 𝐓𝐮𝐦𝐢 𝐂𝐡𝐚𝐫𝐚 𝐀𝐦𝐢 𝐊𝐢𝐜𝐡𝐮𝐢 𝐁𝐮𝐣𝐡𝐢 𝐍𝐚!", "𝐊𝐢 😒",
-               "🫠❤️‍🩹 𝐝𝐞𝐤𝐡𝐚 𝐡𝐨𝐛𝐞 𝐬𝐢𝐫𝐢𝐭𝐢𝐫 𝐠𝐨𝐯𝐢𝐫𝐞 𝐫𝐢𝐧 🙌", "কিরে  হুদাই ক্যান ডাকস বুঝিনা তো হাগা কষা হইছে নাকি 🌚💩", "𝐌𝐦𝐦... 𝐎𝐧𝐢𝐢-𝐜𝐡𝐚𝐧! 𝐊𝐢 𝐡𝐨𝐢𝐬𝐞?"," ♡ এই গ্রুপে কি আমার বেবি ビスサム আসে না থাকলে রিপ্লাই দিব না 🥺 দেখলে রাগ করবে 🙄💔"
-            ];
-            const mentionObj = utils.realMention(senderName, uid, baseReplies[Math.floor(Math.random() * baseReplies.length)]);
-            return await sendReplyable(api, event, mentionObj);
+      if (!trigger && !mentionedBot) return;
+      if (!claimEvent(event)) return;
+
+      // A direct bot mention works even without a text trigger.
+      if (mentionedBot && !trigger) {
+        const mentionText = body.replace(/@[\\w.]+/g, "").trim();
+        if (!mentionText) {
+          const reply = await getSpecialReply(event.senderID);
+          await waitForBaby();
+          return sendThreeLines(api, event, reply);
         }
 
-        const data = await callApi('/baby', { text: arr, senderID: uid, threadID: event.threadID, font: 1 });
-        return await sendReplyable(api, event, withNotice(data, data.reply || "No response."));
-    } catch (err) {
-        console.error("onChat Error:", err);
+        const params = await getChatParams(api, event, mentionText);
+        const data = await apiGet(params);
+        const reply = data.reply || "Ektu somossa hocche, abar bolo!";
+        await waitForBaby();
+        return sendThreeLines(api, event, reply);
+      }
+
+      const escaped = trigger.replace(
+        /[.*+?^${}()|[\]\\]/g,
+        "\\$&"
+      );
+
+      let message = body;
+
+      // REMOVE TRIGGER
+      if (triggerPosition === "start") {
+        message = message.replace(
+          new RegExp(`^${escaped}`, "i"),
+          ""
+        );
+      } else {
+        message = message.replace(
+          new RegExp(`${escaped}[\\s.,!?;:]*$`, "i"),
+          ""
+        );
+      }
+
+      message = message.trim().replace(/\s+/g, " ");
+
+      // ONLY TRIGGER
+      if (!message) {
+        const reply = await getSpecialReply(event.senderID);
+        await waitForBaby();
+        return sendThreeLines(api, event, reply);
+      }
+
+      // TRIGGER WITH TEXT
+      const params = await getChatParams(api, event, message);
+      const data = await apiGet(params);
+      const reply = data.reply || "Ektu somossa hocche, abar bolo!";
+
+      await waitForBaby();
+      return sendThreeLines(api, event, reply);
+
+    } catch (error) {
+      console.error("Baby onChat:", error.message);
     }
+  }
 };
