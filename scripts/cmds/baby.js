@@ -3,7 +3,7 @@ const axios = require("axios");
 const BASE_API = "https://baby-chat-api-hog5.onrender.com";
 
 const TRIGGERS = [
-  "bbz", "bby", "mikasa", "hinata", "xadika", "alya", "kakino", "botli", "বেবি", "বট", "বাবু", "জান"
+  "bbz", "bby", "mikasa", "hinata", "xadika", "alya", "kakino", "botli", "বেবি", "mu", "বাবু", "জান"
 ];
 
 const LAST = new Map();
