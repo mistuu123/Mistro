@@ -152,7 +152,7 @@ module.exports = {
 ┃ ✦ 🔒 = Admin Only
 ┃ ✦ 🌐 = Everyone
 ┃ ✦ Use: ${prefix}help [command]
-┃ ✦ Owner: 𝗡𝗜𝗥𝗭𝗢𝗡
+┃ ✦ Owner: ビスサム
 ╰━━━━━━━━━━━━━━━━━━━━━━╯
 
 ✦ ━━━━━ 𝗡𝗜𝗥𝗭𝗢𝗡 𝗕𝗢𝗧 ━━━━━ ✦`;
