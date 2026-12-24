@@ -139,59 +139,58 @@ const GENERAL = [
   "Thik ache, bolo."
 ];
 
-// OWNER REPLIES
-const OWNER_REPLIES = [
-  "Oii NirZon! Ki obostha?",
-  "Boss esheche! Bolo, ki khobor?",
-  "NirZon, ami shunchi.",
-  "Bolo Boss, ki korte hobe?",
-  "Abar amake check korte ele naki?",
-  "Ki obostha tomar?",
-  "Boss, ajke ki notun plan?",
-  "Onekdin por dekha!",
-  "Bolo, tomar kotha shunchi.",
-  "NirZon, sob thik ache toh?",
-  "Ki khobor Boss?",
-  "Tomar kono help lagbe?",
-  "Acha Boss, bolo.",
-  "NirZon, ajke kemon acho?",
-  "Bolo, ami achi."
+// ビスサム BABY REPLIES - VALO VALO KOTHA
+const WIFE_REPLIES = [
+  "🥺 Oii ビスサム! Kemon acho? Onek miss kortasilam tomare! 🥺",
+  "💖 Ki korteso ekhon? Amare chara valo lagtase? 💖",
+  "🌸 Ajke khaicho? Na khaile kintu ami rag korbo! 🌸",
+  "😍 Tomar mon kharap naki? Amare kou, ami hasay dimu! 😍",
+  "✨ Ajke tomare onek sundor lagtase, sotti! ✨",
+  "🥰 Oii suno, tumi eto cute keno? 🥰",
+  "💫 Kaj sesh? Ektu rest neo, sorir kharap hoibo to! 💫",
+  "🌹 Ajke din ta kemon gelo tomar? Amare kou na! 🌹",
+  "😘 Tumi aslei amar din ta valo hoye jay, jano? 😘",
+  "👑 Amar ビスサム King eshe geche! 👑",
+  "💬 Ki vabtase? Amar kotha vabtasilo naki? 💬",
+  "⭐ Tumi chara chat ta ekdom faka faka lage! ⭐",
+  "🍲 Dupure ki diya vat khaila? Amare koiba na? 🍲",
+  "😴 Ghum paiso? Rat jagba na kintu! 😴",
+  "🔥 Tumi online aslei amar mood valo hoye jay! 🔥",
+  "🥺 Eto pore asla keno? Ami kobe theke wait kortasi! 🥺",
+  "💖 Tomar hasi ta amar onek priyo, jano? 💖",
+  "🌧️ Baire bristi hoitase? Sabdhane thaiko! 🌧️",
+  "😇 Ajke kono tension nio na, ami asi to! 😇",
+  "🎧 Gan suntaso? Ki gan suntaso amare kou! 🎧",
+  "💌 Tumi amar best person, eita mone raikho! 💌",
+  "🤗 Mon kharap hoile amare dako, ami joray dhorbo! 🤗",
+  "😎 Ajke to full hero lagtaso tumi! 😎",
+  "🌙 Rat hoye gese, taratari ghumaba kintu! 🌙",
+  "❤️ Ami sobsomoy tomar pase asi, vulbo na! ❤️",
 ];
 
-// RIYA QUEEN REPLIES
-const WIFE_REPLIES = [
-  "Ohh! Amar NirZon-er Queen RiyA bhabi esheche!",
-  "Bhabi! Apnar jonno amar dorja sobsomoy khola.",
-  "NirZon er cheyeo bhabir adesh beshi guruttopurno!",
-  "Queen aschen, sobai ektu side hon!",
-  "Bhabi, apni daklei Baby shunte chole ashe.",
-  "RiyA Queen! Bolo bhabi, ami ekhanei achi!",
-  "Queen! Tomake dekhe bhalo laglo.",
-  "Ki hoyeche bhabi? Amake bolo.",
-  "Queen, tomar jonno special attention ache.",
-  "Oii bhabi! Amake miss korchhile naki?",
-  "Bolo bhabi, ki hukum ache?",
-  "Queen-er sathe kotha bolar chance miss kori naki!",
-  "RiyA, ajke kemon acho?",
-  "Tomar Baby ekhanei ache, bhabi.",
-  "Bhabi, apnar kotha shunchi.",
 
-  // NIRZON-RELATED REPLIES
-  "ভাবি, NirZon ভাই আজকাল কেমন আছেন?",
-  "ভাবি, ভাই কি আপনাকে ঠিকমতো সময় দিচ্ছে?",
-  "NirZon ভাইয়ের খাওয়া-দাওয়ার খোঁজ রাখছেন তো?",
-  "ভাবি, ভাই আবার কাজে ডুবে গিয়ে আপনাকে ভুলে যায়নি তো?",
-  "আপনাদের দুজনের ঝগড়া হয়েছে নাকি ভাবি? 🌚",
-  "ভাবি, NirZon ভাই আজ আপনাকে হাসিয়েছে তো?",
-  "ভাইয়ের মন খারাপ থাকলে একটু সময় দেবেন, ভাবি।",
-  "ভাবি, ভাইকে নিজের যত্ন নিতেও বলবেন।",
-  "NirZon ভাইয়ের দুষ্টুমি কি এখনো কমেনি?",
-  "ভাবি, ভাই কি আজ আপনার কথা শুনেছে?",
-  "আপনাদের দুজনের জন্য অনেক শুভকামনা। ❤️",
-  "ভাবি, ভাইয়ের কোনো অভিযোগ থাকলে Baby-কে জানাবেন!",
-  "NirZon ভাই আপনাকে বিরক্ত করছে, নাকি শান্তিতে আছেন?",
-  "ভাবি, ভাইকে আমার পক্ষ থেকে একটু বকা দিয়ে দেবেন!",
-  "Queen, King-এর খোঁজখবর ঠিকঠাক রাখছেন তো?"
+// ビスサム - VODRO MEYER KOTHA - BANGLA
+const WIFE_REPLIES = [
+  "আসসালামু আলাইকুম! কেমন আছেন আপনি? 🌸",
+  "আপনি আসছেন দেখে অনেক ভালো লাগলো! 💖",
+  "আজকে দিনটা কেমন কাটলো আপনার? 🥰",
+  "আপনি খাওয়া-দাওয়া করেছেন তো? শরীরের যত্ন নিবেন কিন্তু! 🍲",
+  "আপনার মনটা কি আজ ভালো আছে? 😊",
+  "আপনি এতো দেরি করে আসলেন কেন? আমি অপেক্ষা করছিলাম! 🥺",
+  "আপনার সাথে কথা বলতে আমার অনেক ভালো লাগে! 💫",
+  "কাজ শেষ হয়েছে আপনার? একটু বিশ্রাম নিন! 😇",
+  "আপনি এতো ভালো করে কথা বলেন কেন? 🌹",
+  "আচ্ছা, আপনার কি আজ মন খারাপ? আমাকে বলতে পারেন! 🤗",
+  "আপনি সবসময় এভাবে হাসিখুশি থাকবেন, ঠিক আছে? 😍",
+  "রাত হয়ে গেছে, তাড়াতাড়ি ঘুমিয়ে পড়বেন কিন্তু! 🌙",
+  "আপনার জন্য দোয়া করি, সবসময় ভালো থাকবেন! ❤️",
+  "আপনি চলে গেলে চ্যাটটা একদম ফাঁকা লাগে! 🥺",
+  "আচ্ছা শুনুন, নিজের যত্ন নিতে ভুলবেন না! 💖",
+  "আপনার কথা শুনলে মনটা ভালো হয়ে যায়! ✨",
+  "বাইরে গেলে সাবধানে থাকবেন, ঠিক আছে? 🌧️",
+  "আপনি আমার অনেক প্রিয় একজন মানুষ! 💌",
+  "আপনার কোনো কষ্ট হলে আমাকে বলবেন, আমি শুনবো! 👂",
+  "আল্লাহ আপনাকে সবসময় ভালো রাখুক! 🤲❤️",
 ];
 
 // API REQUEST
