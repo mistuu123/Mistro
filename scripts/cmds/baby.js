@@ -1,10 +1,9 @@
-
 const axios = require("axios");
 
 const BASE_API = "https://baby-chat-api-hog5.onrender.com";
 
 const TRIGGERS = [
-  "bbz", "bby", "mikasa", "hinata", "xadika", "alya", "kakino", "botli", "বেবি", "mu", "বাবু", "জান"
+  "bbz", "bby", "mikasa", "hinata", "xadika", "alya", "kakino", "botli", "বেবি", "বট", "বাবু", "জান"
 ];
 
 const LAST = new Map();
@@ -139,37 +138,26 @@ const GENERAL = [
   "Thik ache, bolo."
 ];
 
-// ビスサム BABY REPLIES - VALO VALO KOTHA
-const WIFE_REPLIES = [
-  "🥺 Oii ビスサム! Kemon acho? Onek miss kortasilam tomare! 🥺",
-  "💖 Ki korteso ekhon? Amare chara valo lagtase? 💖",
-  "🌸 Ajke khaicho? Na khaile kintu ami rag korbo! 🌸",
-  "😍 Tomar mon kharap naki? Amare kou, ami hasay dimu! 😍",
-  "✨ Ajke tomare onek sundor lagtase, sotti! ✨",
-  "🥰 Oii suno, tumi eto cute keno? 🥰",
-  "💫 Kaj sesh? Ektu rest neo, sorir kharap hoibo to! 💫",
-  "🌹 Ajke din ta kemon gelo tomar? Amare kou na! 🌹",
-  "😘 Tumi aslei amar din ta valo hoye jay, jano? 😘",
-  "👑 Amar ビスサム King eshe geche! 👑",
-  "💬 Ki vabtase? Amar kotha vabtasilo naki? 💬",
-  "⭐ Tumi chara chat ta ekdom faka faka lage! ⭐",
-  "🍲 Dupure ki diya vat khaila? Amare koiba na? 🍲",
-  "😴 Ghum paiso? Rat jagba na kintu! 😴",
-  "🔥 Tumi online aslei amar mood valo hoye jay! 🔥",
-  "🥺 Eto pore asla keno? Ami kobe theke wait kortasi! 🥺",
-  "💖 Tomar hasi ta amar onek priyo, jano? 💖",
-  "🌧️ Baire bristi hoitase? Sabdhane thaiko! 🌧️",
-  "😇 Ajke kono tension nio na, ami asi to! 😇",
-  "🎧 Gan suntaso? Ki gan suntaso amare kou! 🎧",
-  "💌 Tumi amar best person, eita mone raikho! 💌",
-  "🤗 Mon kharap hoile amare dako, ami joray dhorbo! 🤗",
-  "😎 Ajke to full hero lagtaso tumi! 😎",
-  "🌙 Rat hoye gese, taratari ghumaba kintu! 🌙",
-  "❤️ Ami sobsomoy tomar pase asi, vulbo na! ❤️",
+// OWNER REPLIES - ビスサム
+const OWNER_REPLIES = [
+  "Oii ビスサム! Kemon acho? Onek miss kortasilam! 🥺",
+  "Boss esheche! Bolo, ki khobor? 👑",
+  "ビスサム, ami shunchi, bolo ki korte hobe? 💖",
+  "Bolo Boss, ajke ki notun plan? ✨",
+  "Onekdin por dekha! Koi chila tumi? 🥰",
+  "ビスサム, sob thik ache toh? 🌸",
+  "Ki khobor Boss? Khaicho? 🍲",
+  "Tomar kono help lagbe? Ami asi to! 😇",
+  "Acha Boss, bolo, ami shunchi! 👂",
+  "ビスサム, ajke kemon acho? Mon valo to? 💫",
+  "Tumi aslei amar din ta valo hoye jay! 😘",
+  "Boss, ektu rest neo, sorir kharap hoibo to! 💖",
+  "Tumi online aslei amar mood valo hoye jay! 🔥",
+  "Eto pore asla keno? Ami wait kortasilam! 🥺",
+  "Ami sobsomoy tomar pase asi, vulbo na! ❤️",
 ];
 
-
-// ビスサム - VODRO MEYER KOTHA - BANGLA
+// VODRO MEYER KOTHA - BANGLA
 const WIFE_REPLIES = [
   "আসসালামু আলাইকুম! কেমন আছেন আপনি? 🌸",
   "আপনি আসছেন দেখে অনেক ভালো লাগলো! 💖",
@@ -347,9 +335,7 @@ API Status
 baby help
 Help Guide
 
-NirZon = Owner Special
-RiyA = Queen Special
-
+ビスサム = Owner Special
 Baby is ready! 🍼
 `;
 }
@@ -375,7 +361,7 @@ module.exports = {
     name: "baby",
     aliases: ["bby", "bbz"],
     version: "5.3.5",
-    author: "NirZon",
+    author: "ビスサム",
     countDown: 2,
     role: 0,
     shortDescription: "Baby AI Chat",
@@ -391,19 +377,16 @@ module.exports = {
     const lower = input.toLowerCase();
 
     try {
-      // HELP
       if (lower === "help") {
         return api.sendMessage(helpText(), event.threadID);
       }
 
-      // BABY ALONE
       if (!input) {
         const reply = await getSpecialReply(event.senderID);
         await waitForBaby();
         return sendThreeLines(api, event, reply);
       }
 
-      // API STATUS
       if (lower === "msg") {
         const result = await axios.get(`${BASE_API}/health`, {
           timeout: 10000
@@ -417,7 +400,6 @@ module.exports = {
         );
       }
 
-      // LIST ALL
       if (lower === "list all") {
         const data = await apiGet({
           list: "all",
@@ -430,7 +412,6 @@ module.exports = {
         );
       }
 
-      // LIST QUESTION
       if (lower.startsWith("list ")) {
         const question = input.slice(5).trim();
 
@@ -445,7 +426,6 @@ module.exports = {
         );
       }
 
-      // TEACH COMMANDS
       if (lower.startsWith("teach ")) {
         let value = input.slice(6).trim();
         let scope = "personal";
@@ -508,7 +488,6 @@ module.exports = {
         );
       }
 
-      // EDIT
       if (lower.startsWith("edit ")) {
         const parsed = parsePair(input.slice(5).trim());
 
@@ -531,7 +510,6 @@ module.exports = {
         );
       }
 
-      // REMOVE
       if (lower.startsWith("remove ")) {
         const data = await apiGet({
           remove: input.slice(7).trim(),
@@ -544,7 +522,6 @@ module.exports = {
         );
       }
 
-      // REMOVE SPECIFIC REPLY
       if (lower.startsWith("rm ")) {
         const parsed = parsePair(input.slice(3).trim());
 
@@ -567,7 +544,6 @@ module.exports = {
         );
       }
 
-      // AI CHAT
       const params = await getChatParams(api, event, input);
       const data = await apiGet(params);
       const reply = data.reply || "Ektu somossa hocche, abar bolo!";
@@ -585,7 +561,6 @@ module.exports = {
     }
   },
 
-  // REPLY TO BABY'S MESSAGE
   onReply: async function ({ api, event, Reply }) {
     try {
       const text = String(event.body || "").trim();
@@ -609,7 +584,6 @@ module.exports = {
     }
   },
 
-  // AUTOMATIC TRIGGER CHAT
   onChat: async function ({ api, event }) {
     try {
       const body = String(event.body || "").trim();
@@ -618,7 +592,6 @@ module.exports = {
       const lower = body.toLowerCase();
       const aliases = ["bby", "bbz", "omi"];
 
-      // RESPOND WHEN THE BOT IS MENTIONED BY FACEBOOK USER ID
       const botID = String(
         typeof api.getCurrentUserID === "function"
           ? api.getCurrentUserID()
@@ -635,7 +608,6 @@ module.exports = {
         ""
       );
 
-      // IGNORE PREFIXED COMMANDS
       if (
         prefix &&
         aliases.some(alias =>
@@ -644,7 +616,6 @@ module.exports = {
         )
       ) return;
 
-      // FIND TRIGGER AT START OR END
       let trigger = null;
       let triggerPosition = null;
 
@@ -680,7 +651,6 @@ module.exports = {
       if (!trigger && !mentionedBot) return;
       if (!claimEvent(event)) return;
 
-      // A direct bot mention works even without a text trigger.
       if (mentionedBot && !trigger) {
         const mentionText = body.replace(/@[\\w.]+/g, "").trim();
         if (!mentionText) {
@@ -703,7 +673,6 @@ module.exports = {
 
       let message = body;
 
-      // REMOVE TRIGGER
       if (triggerPosition === "start") {
         message = message.replace(
           new RegExp(`^${escaped}`, "i"),
@@ -718,14 +687,12 @@ module.exports = {
 
       message = message.trim().replace(/\s+/g, " ");
 
-      // ONLY TRIGGER
       if (!message) {
         const reply = await getSpecialReply(event.senderID);
         await waitForBaby();
         return sendThreeLines(api, event, reply);
       }
 
-      // TRIGGER WITH TEXT
       const params = await getChatParams(api, event, message);
       const data = await apiGet(params);
       const reply = data.reply || "Ektu somossa hocche, abar bolo!";
